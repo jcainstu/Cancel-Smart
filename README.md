@@ -1,60 +1,130 @@
-Cancel-Smart
+# Cancel-Smart
 
-An AI-driven prediction tool that estimates whether a hotel booking will be canceled.
+Cancel-Smart is an AI-powered prediction tool that helps hotels identify which reservations are most likely to be canceled. The goal of this project was to explore how machine learning could help hotels reduce revenue loss and make better decisions when managing reservations.
 
-We also built a pitch for it: a business case for a small, hypothetical client (Brenton Hotel, Newport, RI), a comparison of what the hotel earns with and without our tool, and a live demo that scores a booking and shows the dollar difference.
+Along with building and testing our models, we put together a business pitch using the Brenton Hotel in Newport, Rhode Island, as a hypothetical client. We compared how much a hotel could potentially earn with and without our tool and created a live demo that predicts whether a booking will be canceled and shows its potential financial impact.
 
-Built for CSCI 427 (Rhode Island College, Prof. Jeong) as the final group project and presented at Joint Shark Tank Day.
+This project was developed for CSCI 427 (Introduction to Artificial Intelligence) at Rhode Island College, taught by Professor Jeong, and was presented at Joint Shark Tank Day as our final group project.
 
-Team: Jake Cain, Pathe Tolo, Tony Yang
+**Team Members:** Jake Cain, Pathe Tolo, Tony Yang
 
-The problem
+## The Problem
 
-A late cancellation can leave a room empty that is hard to resell. If a revenue manager knew which bookings were likely to cancel, the hotel could plan around them instead of absorbing the loss.
+Hotel cancellations can be difficult to manage, especially when they happen at the last minute. A canceled reservation can leave a hotel with an empty room that may not be filled in time, resulting in lost revenue.
 
-The data
-Source: the public Hotel Booking Demand dataset (two Portuguese hotels, a city hotel and a resort hotel; arrivals July 2015 to August 2017; 119,390 bookings, 32 columns).
-Paper: Antonio, Almeida & Nunes (2019), "Hotel booking demand datasets," Data in Brief 22. DOI: 10.1016/j.dib.2018.11.126. Licensed CC BY.
-Our sample: a stratified random sample of 10,000 bookings (seed 427), 37.04% canceled.
-Cleaning: columns that would leak the answer or add little were removed (for example reservation_status, reservation_status_date, assigned_room_type, agent, company), leaving 24 columns. Our guests' country is kept as a feature.
-The models
+We wanted to see if machine learning could help solve this problem by identifying reservations that are more likely to be canceled. Having this information ahead of time could allow hotel managers to better prepare for cancellations and reduce potential losses.
 
-All models use the same 80/20 stratified split (8,000 train / 2,000 test, seed 427) and the same scikit-learn preprocessing pipeline (impute, scale, one-hot encode).
+## The Dataset
 
-Model	Accuracy	Sensitivity (cancellations caught)	Precision	Net value / year*
-Baseline: never predicts a cancellation	62.95%	0%	n/a	-$370,500
-Decision tree	81.65%	72.3%	76.8%	$146,350
-Logistic regression	80.65%	62.9%	80.6%	$80,100
-Decision tree, tuned (grid search on sensitivity)	80.05%	79.4%	70.5%	$192,050
+We used the publicly available Hotel Booking Demand dataset, which contains reservation information from two hotels in Portugal: a city hotel and a resort hotel.
 
-*Dollar figures use our own assumptions, not a real hotel's books: 10,000 bookings a year, $100 gained per cancellation caught, $15 lost per false alarm, $100 lost per missed cancellation, and $7,000 of first-year costs. Change them in the notebook and re-run.
+The original dataset includes:
 
-Our proposal target (sensitivity of at least 0.70 at precision of at least 0.20, beating random flagging) is met by the tuned tree and missed by logistic regression.
+- 119,390 hotel bookings
+- 32 columns
+- Reservations with arrival dates between July 2015 and August 2017
 
-What we found, including the weak spots
-The model is profitable under our assumptions, and stays profitable after a 5-point stress test (5 percentage points of all bookings moving from caught to missed): $92,050 a year. Break-even is a sensitivity of about 53%.
-A trivial "flag every booking" rule beats the model at $15 per false alarm. The model wins once a false alarm costs more than about $31.59. The real cost per false alarm is something a pilot would have to measure.
-The model is much better for Portuguese guests than for others: about 95% sensitivity for Portuguese guests and 54% for all other countries (tuned tree, test set). Without Portuguese bookings, the tuned tree reaches 67% sensitivity and about $57,000 a year, below our target.
-Worst and best case across the dollar assumptions: -$66,700 to +$396,425 a year.
-Repository contents
-File	What it is
-Final AI Project.ipynb	Data cleaning: builds the cleaned sample from the full dataset
-Hotel_Booking_Progress_Report.ipynb	Early work: baseline, decision tree, cross-validation, first dollar estimate
-Final_Pitch_Additions_v2.ipynb	Final analysis: second model, tuning, test results, dollars, break-even, stress tests, fairness by group, no-Portugal test, and the live demo
-hotel_bookings_cleaned.csv	Cleaned 10,000-booking sample used by the final notebook
-hotel_bookings.csv	Full original dataset
-confusion_matrix.png	Confusion matrix image from the progress report
-How to run it
-Install Python 3 and the packages: pip install pandas numpy scikit-learn matplotlib jupyter
-Put Final_Pitch_Additions_v2.ipynb and hotel_bookings_cleaned.csv in the same folder.
-Open the notebook in Jupyter and choose Run All. The grid search takes a minute or two.
+For our project, we used a stratified random sample of 10,000 bookings with a random seed of 427. Approximately 37.04% of these bookings were canceled.
 
-The last section is the live demo: call predict_booking(...) with a booking's details to get the model's cancellation probability and its keep/cancel call.
+During the data cleaning process, we removed columns that could give away the outcome of a reservation or provide little value to our models. Some of these included `reservation_status`, `reservation_status_date`, `assigned_room_type`, `agent`, and `company`.
 
-AI-use statement
+After cleaning, we were left with 24 columns. We also kept the guest's country as a feature, which became an important part of our analysis later on.
 
-We used Claude (Anthropic) as an assistant to find and describe the dataset, to draft the proposal and slides, and to run extra analyses (logistic regression, tuned-tree test scores, dollar and stress tests). The baseline and decision-tree results come from our own notebook. Teammates wrote the "why we chose this" and cost-breakdown content. The team checked the links and numbers before presenting.
+## Model Development and Results
 
-Credit
+We tested multiple machine learning approaches to see which one performed best at identifying cancellations.
 
-Dataset: Nuno Antonio, Ana de Almeida and Luis Nunes (2019), Hotel booking demand datasets, Data in Brief 22, 41-49.
+Each model used the same 80/20 stratified train-test split, with 8,000 bookings for training and 2,000 for testing. We also used the same scikit-learn preprocessing pipeline to handle missing values, scale numerical features, and encode categorical data.
+
+| Model | Accuracy | Sensitivity | Precision | Estimated Annual Net Value |
+|---|---:|---:|---:|---:|
+| Baseline (no cancellations predicted) | 62.95% | 0% | N/A | -$370,500 |
+| Decision Tree | 81.65% | 72.3% | 76.8% | $146,350 |
+| Logistic Regression | 80.65% | 62.9% | 80.6% | $80,100 |
+| Tuned Decision Tree | 80.05% | 79.4% | 70.5% | $192,050 |
+
+Although the original decision tree had the highest accuracy, the tuned decision tree was able to catch more cancellations. This was important for our project because missing a cancellation could be more costly to a hotel than incorrectly flagging a reservation.
+
+Our original goal was to achieve at least 70% sensitivity and 20% precision while performing better than random flagging. The tuned decision tree met both requirements, while logistic regression fell short of our sensitivity goal.
+
+## Business and Financial Impact
+
+To better understand the potential value of our tool, we created a hypothetical financial model based on the following assumptions:
+
+- 10,000 hotel bookings per year
+- $100 gained for each correctly predicted cancellation
+- $15 lost for each false alarm
+- $100 lost for each missed cancellation
+- $7,000 in first-year implementation costs
+
+Based on these assumptions, our tuned decision tree produced an estimated annual net value of $192,050.
+
+These numbers are estimates that we developed for our business pitch and are not based on actual financial records from the Brenton Hotel. The assumptions can also be changed within our notebook to test different financial scenarios.
+
+## What We Learned
+
+One of the biggest takeaways from this project was that having the highest accuracy does not necessarily mean having the best model. In our case, identifying more cancellations was more valuable from a business perspective.
+
+We also wanted to understand where our model performed well and where it struggled.
+
+Some of our findings included:
+
+- The model remained profitable at an estimated $92,050 per year after a stress test where five percentage points of all bookings shifted from correctly identified cancellations to missed cancellations.
+- The estimated break-even point was around 53% sensitivity.
+- Flagging every reservation as a potential cancellation actually performed better financially under our original assumption of $15 per false alarm.
+- Our model became more financially valuable than flagging every reservation when the cost of a false alarm exceeded approximately $31.59.
+- The model performed significantly better on Portuguese guests, with approximately 95% sensitivity compared to 54% for guests from other countries.
+- When Portuguese bookings were removed, the tuned decision tree achieved approximately 67% sensitivity and an estimated annual net value of $57,000, falling below our original sensitivity goal.
+- Depending on the financial assumptions, the estimated annual net value ranged from a loss of $66,700 to a gain of $396,425.
+
+These findings helped us recognize some of the limitations of our approach. Since the original dataset came from hotels in Portugal, the model may not perform as well when applied to hotels in other countries.
+
+Before implementing this tool in a real hotel, we would want to test it using that hotel's own reservation data and gain a better understanding of the actual costs associated with missed cancellations and false alarms.
+
+## Repository Contents
+
+| File | Description |
+|---|---|
+| `Final AI Project.ipynb` | Our initial data cleaning and preparation process. |
+| `Hotel_Booking_Progress_Report.ipynb` | Early model development, baseline results, decision tree, cross-validation, and initial financial estimates. |
+| `Final_Pitch_Additions_v2.ipynb` | Final model comparisons, hyperparameter tuning, financial analysis, stress testing, performance by country, and live demo. |
+| `hotel_bookings_cleaned.csv` | The cleaned dataset containing 10,000 bookings. |
+| `hotel_bookings.csv` | The original, full dataset. |
+| `confusion_matrix.png` | Confusion matrix generated during our progress report. |
+
+## How to Run the Project
+
+Make sure Python 3 is installed, along with the following packages:
+
+`pip install pandas numpy scikit-learn matplotlib jupyter`
+
+1. Download or clone the repository.
+2. Make sure `Final_Pitch_Additions_v2.ipynb` and `hotel_bookings_cleaned.csv` are in the same folder.
+3. Open the notebook using Jupyter.
+4. Select **Run All** to execute the notebook.
+
+The grid search may take a minute or two to complete.
+
+## Live Demo
+
+The final section of our notebook includes an interactive demonstration of how Cancel-Smart could be used in a real-world scenario.
+
+By calling the `predict_booking(...)` function and providing the details of a reservation, users can see the estimated probability of cancellation, the model's prediction, and its potential financial impact.
+
+This was designed to demonstrate how a hotel manager could use our model as a decision-making tool rather than simply looking at model performance statistics.
+
+## AI Use Statement
+
+Throughout this project, we used Claude (Anthropic) as a supporting tool to help locate and describe the dataset, draft portions of our proposal and presentation, and assist with additional analyses. These included logistic regression, decision tree tuning, financial calculations, and stress testing.
+
+The original baseline and decision tree results came from our own notebook. Team members also contributed their own explanations of why we selected this project and how we developed our cost breakdown.
+
+Our team reviewed the results, calculations, and references before presenting the project.
+
+## Dataset Credit
+
+Antonio, N., Almeida, A., & Nunes, L. (2019). *Hotel booking demand datasets*. Data in Brief, 22, 41–49.
+
+DOI: https://doi.org/10.1016/j.dib.2018.11.126
+
+Dataset License: CC BY.
